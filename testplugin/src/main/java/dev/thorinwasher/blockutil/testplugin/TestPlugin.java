@@ -21,6 +21,8 @@ public class TestPlugin extends JavaPlugin {
         this.api = new BlockUtilAPI.Builder()
                 .withPluginOwner(this)
                 .withPdcIdentifier("test")
+                .withDropEventHandler(trackedBlockDropEvent -> trackedBlockDropEvent.setDisableDrops(true))
+                .withSpawnEventHandler(trackedBlockEntitySpawnEvent -> trackedBlockEntitySpawnEvent.setSpawnDisabled(true))
                 .build();
         getLifecycleManager().registerEventHandler(LifecycleEvents.COMMANDS, commandsHandler -> {
             commandsHandler.registrar().register(

@@ -1,7 +1,8 @@
 package dev.thorinwasher.blockutil;
 
 import dev.thorinwasher.blockutil.api.BlockUtilAPI;
-import dev.thorinwasher.blockutil.api.event.BlockTrackExposedEvent;
+import dev.thorinwasher.blockutil.api.event.TrackedBlockDropEvent;
+import dev.thorinwasher.blockutil.api.event.TrackedBlockEntitySpawnEvent;
 import dev.thorinwasher.blockutil.caching.ChunkPosition;
 import dev.thorinwasher.blockutil.caching.LazyLoadedChunkCache;
 import dev.thorinwasher.blockutil.listener.BlockEventListener;
@@ -16,10 +17,12 @@ import org.bukkit.Chunk;
 import org.bukkit.NamespacedKey;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockState;
+import org.bukkit.entity.Entity;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.plugin.PluginManager;
 import org.bukkit.util.BlockVector;
 import org.jetbrains.annotations.ApiStatus;
+import org.jspecify.annotations.NullMarked;
 
 import java.util.HashMap;
 import java.util.List;
@@ -29,15 +32,18 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
 
 @ApiStatus.Internal
+@NullMarked
 public class BlockUtil implements BlockUtilAPI {
 
     private final Map<UUID, Map<ChunkPosition, LazyLoadedChunkCache>> trackedBlocks = new HashMap<>();
-    private final Consumer<BlockTrackExposedEvent> dropEventHandler;
-    private final NamespacedKey pdcIdentifier;
+    private final Consumer<TrackedBlockDropEvent> dropEventHandler;
+    private final Consumer<TrackedBlockEntitySpawnEvent> blockEntitySpawnEventHandler;
+    private final NamespacedKey pdcKey;
 
-    public BlockUtil(NamespacedKey pdcIdentifier, Consumer<BlockTrackExposedEvent> dropEventHandler) {
+    public BlockUtil(NamespacedKey pdcKey, Consumer<TrackedBlockDropEvent> dropEventHandler, Consumer<TrackedBlockEntitySpawnEvent> blockEntitySpawnEventHandler) {
         this.dropEventHandler = dropEventHandler;
-        this.pdcIdentifier = pdcIdentifier;
+        this.blockEntitySpawnEventHandler = blockEntitySpawnEventHandler;
+        this.pdcKey = pdcKey;
     }
 
     public void registerListeners(Plugin plugin) {
@@ -95,14 +101,24 @@ public class BlockUtil implements BlockUtilAPI {
                 .remove(new ChunkPosition(chunk.getX(), chunk.getZ()));
     }
 
-    public BlockTrackExposedEvent newDisable(BlockState block) {
-        BlockTrackExposedEvent output = new BlockTrackExposedEvent(block);
+    public TrackedBlockDropEvent newBlockDropDisable(BlockState block) {
+        TrackedBlockDropEvent output = new TrackedBlockDropEvent(block);
         dropEventHandler.accept(output);
         return output;
     }
 
+    public TrackedBlockEntitySpawnEvent newEntityDisable(Entity entity) {
+        TrackedBlockEntitySpawnEvent output = new TrackedBlockEntitySpawnEvent(entity);
+        blockEntitySpawnEventHandler.accept(output);
+        return output;
+    }
+
+    public NamespacedKey key() {
+        return this.pdcKey;
+    }
+
     private LazyLoadedChunkCache cacheAt(Block block) {
         return trackedBlocks.computeIfAbsent(block.getWorld().getUID(), ignored -> new ConcurrentHashMap<>())
-                .computeIfAbsent(ChunkPosition.ofBlock(block), ignored -> new LazyLoadedChunkCache(block.getChunk(), pdcIdentifier));
+                .computeIfAbsent(ChunkPosition.ofBlock(block), ignored -> new LazyLoadedChunkCache(block.getChunk(), pdcKey));
     }
 }

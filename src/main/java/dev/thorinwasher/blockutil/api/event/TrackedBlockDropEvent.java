@@ -6,14 +6,14 @@ import org.jetbrains.annotations.ApiStatus;
 
 import java.util.List;
 
-public class BlockTrackExposedEvent {
+public class TrackedBlockDropEvent {
 
     private final BlockState block;
     private boolean disableDrops = false;
     private List<ItemStack> dropOverride = List.of();
 
     @ApiStatus.Internal
-    public BlockTrackExposedEvent(BlockState block) {
+    public TrackedBlockDropEvent(BlockState block) {
         this.block = block;
     }
 

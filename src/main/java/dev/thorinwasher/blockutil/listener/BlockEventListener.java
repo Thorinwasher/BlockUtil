@@ -1,7 +1,7 @@
 package dev.thorinwasher.blockutil.listener;
 
 import dev.thorinwasher.blockutil.BlockUtil;
-import dev.thorinwasher.blockutil.api.event.BlockTrackExposedEvent;
+import dev.thorinwasher.blockutil.api.event.TrackedBlockDropEvent;
 import dev.thorinwasher.blockutil.util.BlockHelper;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -29,12 +29,12 @@ public class BlockEventListener implements Listener {
         if (!api.isTracked(event.getBlock())) {
             return;
         }
-        BlockTrackExposedEvent blockTrackExposedEvent = api.newDisable(event.getBlockState());
-        if (blockTrackExposedEvent.disableDrops()) {
+        TrackedBlockDropEvent trackedBlockDropEvent = api.newBlockDropDisable(event.getBlockState());
+        if (trackedBlockDropEvent.disableDrops()) {
             List<Item> items = event.getItems();
             items.clear();
             Location location = event.getBlock().getLocation().toCenterLocation();
-            blockTrackExposedEvent.getDropOverride()
+            trackedBlockDropEvent.getDropOverride()
                     .stream()
                     .map(itemStack -> {
                         Item item = event.getBlock().getWorld().createEntity(location, Item.class);
@@ -99,7 +99,7 @@ public class BlockEventListener implements Listener {
         if (block.getBlockData().isSupported(block) || !api.isTracked(block)) {
             return;
         }
-        BlockTrackExposedEvent disableDropEvent = api.newDisable(event.getBlock().getState());
+        TrackedBlockDropEvent disableDropEvent = api.newBlockDropDisable(event.getBlock().getState());
         if (!disableDropEvent.disableDrops()) {
             return;
         }
