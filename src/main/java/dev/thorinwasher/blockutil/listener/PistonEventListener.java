@@ -24,16 +24,16 @@ public class PistonEventListener implements Listener {
     @EventHandler(ignoreCancelled = true, priority = EventPriority.HIGHEST)
     void onBlockPistonExtend(BlockPistonExtendEvent event) {
         handlePistonEvent(event.getBlocks(), event.getDirection());
-        if (api.blockItemDropsDisabled(event.getBlock())) {
-            api.disableItemDrops(event.getBlock().getRelative(event.getDirection()));
+        if (api.isTracked(event.getBlock())) {
+            api.trackBlock(event.getBlock().getRelative(event.getDirection()));
         }
     }
 
     @EventHandler(ignoreCancelled = true, priority = EventPriority.HIGHEST)
     void onBlockPistonRetract(BlockPistonRetractEvent event) {
         handlePistonEvent(event.getBlocks(), event.getDirection());
-        if (api.blockItemDropsDisabled(event.getBlock()) && event.getBlocks().isEmpty()) {
-            api.enableItemDrops(event.getBlock().getRelative(event.getDirection().getOppositeFace()));
+        if (api.isTracked(event.getBlock()) && event.getBlocks().isEmpty()) {
+            api.releaseBlock(event.getBlock().getRelative(event.getDirection().getOppositeFace()));
         }
     }
 

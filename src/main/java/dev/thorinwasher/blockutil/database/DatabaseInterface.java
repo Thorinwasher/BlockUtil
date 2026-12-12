@@ -3,6 +3,7 @@ package dev.thorinwasher.blockutil.database;
 import dev.thorinwasher.blockutil.api.BlockPosition;
 import dev.thorinwasher.blockutil.util.EncoderDecoder;
 import dev.thorinwasher.blockutil.util.FileUtil;
+import org.bukkit.block.Block;
 import org.bukkit.util.BlockVector;
 
 import java.io.IOException;
@@ -11,7 +12,11 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.util.*;
+import java.util.EnumMap;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
@@ -28,18 +33,8 @@ public class DatabaseInterface {
         this.connectionSupplier = connectionSupplier;
     }
 
-    public CompletableFuture<Void> trackBlock(BlockPosition block, UUID worldUuid) {
-        return CompletableFuture.supplyAsync(() -> {
-            try (Connection connection = connectionSupplier.get()) {
-                try (PreparedStatement preparedStatement = connection.prepareStatement(queries.get(SQLQuery.TRACK_BLOCK))) {
-                    insertBlockParameters(preparedStatement, block, worldUuid);
-                    preparedStatement.execute();
-                }
-            } catch (SQLException e) {
-                e.printStackTrace();
-            }
-            return null;
-        }, executor);
+    public void trackBlock(Block block, UUID worldUuid) {
+
     }
 
     public CompletableFuture<Void> freeBlock(BlockPosition block, UUID worldUuid) {

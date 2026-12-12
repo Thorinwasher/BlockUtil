@@ -54,7 +54,7 @@ public class EntityEventListener implements Listener {
                 baseBlock.getRelative(0, 2, 1),
                 baseBlock.getRelative(0, 2, -1)
         );
-        return blockStream.anyMatch(blockUtilAPI::blockItemDropsDisabled);
+        return blockStream.anyMatch(blockUtilAPI::isTracked);
     }
 
     private boolean checkIronGolem(Block baseBlock) {
@@ -65,14 +65,14 @@ public class EntityEventListener implements Listener {
                 baseBlock.getRelative(0, 1, 1),
                 baseBlock.getRelative(0, 1, -1),
                 baseBlock.getRelative(0, 2, 0));
-        return blockStream.anyMatch(blockUtilAPI::blockItemDropsDisabled);
+        return blockStream.anyMatch(blockUtilAPI::isTracked);
     }
 
     private boolean checkSnowman(Block baseBlock) {
         Stream<Block> blockStream = Stream.of(baseBlock,
                 baseBlock.getRelative(0, 1, 0),
                 baseBlock.getRelative(0, 2, 0));
-        return blockStream.anyMatch(blockUtilAPI::blockItemDropsDisabled);
+        return blockStream.anyMatch(blockUtilAPI::isTracked);
     }
 
     @EventHandler(ignoreCancelled = true, priority = EventPriority.HIGHEST)
@@ -80,23 +80,23 @@ public class EntityEventListener implements Listener {
         if (event.getEntity() instanceof FallingBlock fallingBlock) {
             if (event.getBlock().getType().isAir()) {
                 if (event.getEntity().getPersistentDataContainer().has(NO_BLOCK_DROP)) {
-                    blockUtilAPI.disableItemDrops(event.getBlock());
+                    blockUtilAPI.trackBlock(event.getBlock());
                 }
-            } else if (blockUtilAPI.blockItemDropsDisabled(event.getBlock())) {
+            } else if (blockUtilAPI.isTracked(event.getBlock())) {
                 event.getEntity().getPersistentDataContainer().set(NO_BLOCK_DROP, PersistentDataType.BOOLEAN, true);
                 fallingBlock.setDropItem(false);
-                blockUtilAPI.enableItemDrops(event.getBlock());
+                blockUtilAPI.releaseBlock(event.getBlock());
             }
             return;
         }
         if (event.getEntity() instanceof Wither) {
-            if (blockUtilAPI.blockItemDropsDisabled(event.getBlock())) {
+            if (blockUtilAPI.isTracked(event.getBlock())) {
                 BlockHelper.breakBlock(event.getBlock(), blockUtilAPI);
             }
         }
         if (event.getBlock().getType() == Material.FARMLAND) {
             Block up = event.getBlock().getRelative(BlockFace.UP);
-            if (blockUtilAPI.blockItemDropsDisabled(up)) {
+            if (blockUtilAPI.isTracked(up)) {
                 event.setCancelled(true);
                 BlockHelper.breakBlock(up, blockUtilAPI);
                 event.getBlock().setBlockData(event.getBlockData());

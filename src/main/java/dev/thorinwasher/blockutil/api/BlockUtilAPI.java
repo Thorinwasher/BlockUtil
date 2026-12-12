@@ -2,18 +2,19 @@ package dev.thorinwasher.blockutil.api;
 
 import com.google.common.base.Preconditions;
 import dev.thorinwasher.blockutil.BlockUtil;
-import dev.thorinwasher.blockutil.api.event.BlockDisableDropEvent;
-import dev.thorinwasher.blockutil.database.DatabaseInterface;
+import dev.thorinwasher.blockutil.api.event.BlockTrackExposedEvent;
+import net.kyori.adventure.key.Key;
+import org.bukkit.NamespacedKey;
 import org.bukkit.block.Block;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.util.BlockVector;
 
-import java.sql.Connection;
-import java.util.UUID;
-import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
-import java.util.function.Supplier;
 
+/**
+ * Track blocks. Folia is supported, just make sure you're using the right thread for each operation, is it uses PDC to store
+ * the data.
+ */
 public interface BlockUtilAPI {
 
 
@@ -22,14 +23,14 @@ public interface BlockUtilAPI {
      *
      * @param block <p>The block to track</p>
      */
-    void disableItemDrops(Block block);
+    void trackBlock(Block block);
 
     /**
      * Free this block, make it so that items can be generated from breaking this block.
      *
      * @param block <p>The block to free</p>
      */
-    void enableItemDrops(Block block);
+    void releaseBlock(Block block);
 
     /**
      * Check whether the block can drop items, i.e. if it has been tracked
@@ -37,65 +38,70 @@ public interface BlockUtilAPI {
      * @param block <p>The block to check</p>
      * @return <p>True if the block is tracked</p>
      */
-    default boolean blockItemDropsDisabled(Block block) {
-        return blockItemDropsDisabled(BlockPosition.from(block.getLocation()), block.getWorld().getUID()).join();
-    }
+    boolean isTracked(Block block);
 
     /**
-     * Check whether the block can drop items, i.e. if it has been tracked
-     *
-     * @param block     The block position to check
-     * @param worldUuid The world uuid of the block world
-     * @return A completable future with the value true if the block is tracked
-     */
-    CompletableFuture<Boolean> blockItemDropsDisabled(BlockPosition block, UUID worldUuid);
-
-    /**
-     * Move all tracking of a block to a new location
+     * Move all tracking of a block to a new location.
      *
      * @param from  <p>Original location</p>
      * @param delta <p>The difference the new location and original location</p>
      */
     void moveBlock(Block from, BlockVector delta);
 
+    static Builder builder() {
+        return new Builder();
+    }
+
+    /**
+     * Builder for block util api
+     */
     class Builder {
 
 
-        private Supplier<Connection> connectionSupplier;
-        private String prefix = "";
-        private Consumer<BlockDisableDropEvent> dropEventHandler = itemStack -> {
+        private String pdcIdentifier = null;
+        private Consumer<BlockTrackExposedEvent> dropEventHandler = itemStack -> {
         };
-        private Plugin owner;
+        private Plugin owner = null;
 
-        public Builder withConnectionSupplier(Supplier<Connection> connectionSupplier) {
-            this.connectionSupplier = connectionSupplier;
+        public Builder withPdcIdentifier(String pdcIdentifier) {
+            this.pdcIdentifier = pdcIdentifier;
             return this;
         }
 
-        public Builder withDbPrefix(String prefix) {
-            Preconditions.checkNotNull(prefix);
-            this.prefix = prefix;
-            return this;
-        }
-
-        public Builder withDropEventHandler(Consumer<BlockDisableDropEvent> dropEventHandler) {
+        /**
+         * How block drops should be handled
+         *
+         * @param dropEventHandler A handler for block drop events
+         * @return This builder
+         */
+        public Builder withDropEventHandler(Consumer<BlockTrackExposedEvent> dropEventHandler) {
             Preconditions.checkNotNull(dropEventHandler);
             this.dropEventHandler = dropEventHandler;
             return this;
         }
 
+        /**
+         * Register the owning plugin for this. This is required.
+         *
+         * @param owner Owning plugin
+         * @return This builder
+         */
         public Builder withPluginOwner(Plugin owner) {
             this.owner = owner;
             return this;
         }
 
+        /**
+         * Build a block util API instance
+         *
+         * @return A new block util api instance
+         */
         public BlockUtilAPI build() {
-            Preconditions.checkNotNull(connectionSupplier);
-            DatabaseInterface databaseInterface = new DatabaseInterface(connectionSupplier, prefix);
-            databaseInterface.init();
-            BlockUtil built = new BlockUtil(databaseInterface, dropEventHandler);
+            Preconditions.checkArgument(owner != null, "expected a plugin owner for block util");
+            Preconditions.checkArgument(pdcIdentifier != null, "expected an pdc identifier");
+            Preconditions.checkArgument(Key.parseableValue(pdcIdentifier), "expected a key value of pattern [a-z0-9_\\-./]+");
+            BlockUtil built = new BlockUtil(NamespacedKey.fromString("blockutil/" + pdcIdentifier, owner), dropEventHandler);
             built.registerListeners(owner);
-            built.loadWorlds();
             return built;
         }
     }

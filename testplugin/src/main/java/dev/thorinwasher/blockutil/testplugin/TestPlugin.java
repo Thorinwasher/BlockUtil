@@ -1,7 +1,6 @@
 package dev.thorinwasher.blockutil.testplugin;
 
 import com.zaxxer.hikari.HikariConfig;
-import com.zaxxer.hikari.HikariDataSource;
 import dev.thorinwasher.blockutil.api.BlockUtilAPI;
 import io.papermc.paper.command.brigadier.Commands;
 import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents;
@@ -12,7 +11,6 @@ import org.jetbrains.annotations.NotNull;
 
 import java.io.File;
 import java.io.IOException;
-import java.sql.SQLException;
 
 public class TestPlugin extends JavaPlugin {
 
@@ -20,22 +18,10 @@ public class TestPlugin extends JavaPlugin {
 
     @Override
     public void onEnable() {
-        try {
-            HikariConfig config = getHikariConfigForSqlite(new File(this.getDataFolder(), "database.db"));
-            HikariDataSource source = new HikariDataSource(config);
-            this.api = new BlockUtilAPI.Builder()
-                    .withPluginOwner(this)
-                    .withConnectionSupplier(() -> {
-                        try {
-                            return source.getConnection();
-                        } catch (SQLException e) {
-                            throw new RuntimeException(e);
-                        }
-                    })
-                    .build();
-        } catch (IOException e) {
-            throw new RuntimeException(e);
-        }
+        this.api = new BlockUtilAPI.Builder()
+                .withPluginOwner(this)
+                .withPdcIdentifier("test")
+                .build();
         getLifecycleManager().registerEventHandler(LifecycleEvents.COMMANDS, commandsHandler -> {
             commandsHandler.registrar().register(
                     Commands.literal("blockutil")
@@ -43,14 +29,14 @@ public class TestPlugin extends JavaPlugin {
                                     .executes(context -> {
                                         Player sender = (Player) context.getSource().getSender();
                                         Block block = sender.rayTraceBlocks(32).getHitBlock();
-                                        api.disableItemDrops(block);
+                                        api.trackBlock(block);
                                         return 1;
                                     })
                             ).then(Commands.literal("status")
                                     .executes(context -> {
                                         Player sender = (Player) context.getSource().getSender();
                                         Block block = sender.rayTraceBlocks(32).getHitBlock();
-                                        if (api.blockItemDropsDisabled(block)) {
+                                        if (api.isTracked(block)) {
                                             sender.sendMessage("drops disabled");
                                         } else {
                                             sender.sendMessage("Nothing tracked");

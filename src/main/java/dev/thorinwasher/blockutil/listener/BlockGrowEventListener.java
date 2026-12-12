@@ -27,28 +27,28 @@ public class BlockGrowEventListener implements Listener {
         Material blockType = event.getNewState().getType();
         if (blockType == Material.CACTUS || blockType == Material.SUGAR_CANE) {
             Block down = event.getBlock().getRelative(BlockFace.DOWN);
-            if (api.blockItemDropsDisabled(down)) {
-                api.disableItemDrops(event.getBlock());
+            if (api.isTracked(down)) {
+                api.trackBlock(event.getBlock());
             }
         }
 
         if ((blockType == Material.PUMPKIN || blockType == Material.MELON)
-                && BlockHelper.getAdjacentBlocks(event.getBlock()).stream().filter(block -> Tag.CROPS.isTagged(block.getType())).anyMatch(api::blockItemDropsDisabled)) {
-            api.disableItemDrops(event.getBlock());
+                && BlockHelper.getAdjacentBlocks(event.getBlock()).stream().filter(block -> Tag.CROPS.isTagged(block.getType())).anyMatch(api::isTracked)) {
+            api.trackBlock(event.getBlock());
         }
     }
 
     @EventHandler(ignoreCancelled = true, priority = EventPriority.MONITOR)
     void onStructureGrow(StructureGrowEvent event) {
-        if (api.blockItemDropsDisabled(event.getLocation().getBlock())) {
-            event.getBlocks().stream().map(BlockState::getBlock).forEach(api::disableItemDrops);
+        if (api.isTracked(event.getLocation().getBlock())) {
+            event.getBlocks().stream().map(BlockState::getBlock).forEach(api::trackBlock);
         }
     }
 
     @EventHandler(ignoreCancelled = true, priority = EventPriority.MONITOR)
     void onBlockSpread(BlockSpreadEvent event) {
-        if (api.blockItemDropsDisabled(event.getSource())) {
-            api.disableItemDrops(event.getBlock());
+        if (api.isTracked(event.getSource())) {
+            api.trackBlock(event.getBlock());
         }
     }
 

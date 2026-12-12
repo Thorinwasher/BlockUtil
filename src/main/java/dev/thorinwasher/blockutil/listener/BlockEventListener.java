@@ -1,7 +1,7 @@
 package dev.thorinwasher.blockutil.listener;
 
 import dev.thorinwasher.blockutil.BlockUtil;
-import dev.thorinwasher.blockutil.api.event.BlockDisableDropEvent;
+import dev.thorinwasher.blockutil.api.event.BlockTrackExposedEvent;
 import dev.thorinwasher.blockutil.util.BlockHelper;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -26,15 +26,15 @@ public class BlockEventListener implements Listener {
 
     @EventHandler(ignoreCancelled = true, priority = EventPriority.HIGHEST)
     void onBlockDropItem(BlockDropItemEvent event) {
-        if (!api.blockItemDropsDisabled(event.getBlock())) {
+        if (!api.isTracked(event.getBlock())) {
             return;
         }
-        BlockDisableDropEvent blockDisableDropEvent = api.newDisable(event.getBlockState());
-        if (blockDisableDropEvent.disableDrops()) {
+        BlockTrackExposedEvent blockTrackExposedEvent = api.newDisable(event.getBlockState());
+        if (blockTrackExposedEvent.disableDrops()) {
             List<Item> items = event.getItems();
             items.clear();
             Location location = event.getBlock().getLocation().toCenterLocation();
-            blockDisableDropEvent.getDropOverride()
+            blockTrackExposedEvent.getDropOverride()
                     .stream()
                     .map(itemStack -> {
                         Item item = event.getBlock().getWorld().createEntity(location, Item.class);
@@ -43,7 +43,7 @@ public class BlockEventListener implements Listener {
                     })
                     .forEach(items::add);
         }
-        api.enableItemDrops(event.getBlock());
+        api.releaseBlock(event.getBlock());
     }
 
     @EventHandler(ignoreCancelled = true, priority = EventPriority.MONITOR)
@@ -51,22 +51,22 @@ public class BlockEventListener implements Listener {
         if (event.isDropItems()) {
             return; // Handled in this#onBlockDropItem
         }
-        api.enableItemDrops(event.getBlock());
+        api.releaseBlock(event.getBlock());
     }
 
     @EventHandler(ignoreCancelled = true, priority = EventPriority.MONITOR)
     void onBlockBurn(BlockBurnEvent event) {
-        api.enableItemDrops(event.getBlock());
+        api.releaseBlock(event.getBlock());
     }
 
     @EventHandler(ignoreCancelled = true, priority = EventPriority.MONITOR)
     void onBlockFade(BlockFadeEvent event) {
-        api.enableItemDrops(event.getBlock());
+        api.releaseBlock(event.getBlock());
     }
 
     @EventHandler(ignoreCancelled = true, priority = EventPriority.MONITOR)
     void onBlockForm(BlockFormEvent event) {
-        api.enableItemDrops(event.getBlock());
+        api.releaseBlock(event.getBlock());
     }
 
     @EventHandler(ignoreCancelled = true, priority = EventPriority.HIGHEST)
@@ -76,7 +76,7 @@ public class BlockEventListener implements Listener {
             api.moveBlock(event.getBlock(), delta);
             return;
         }
-        if (api.blockItemDropsDisabled(event.getToBlock())) {
+        if (api.isTracked(event.getToBlock())) {
             event.setCancelled(true);
             BlockHelper.breakBlock(event.getToBlock(), api);
         }
@@ -84,7 +84,7 @@ public class BlockEventListener implements Listener {
 
     @EventHandler(ignoreCancelled = true, priority = EventPriority.HIGHEST)
     void onLeavesDecay(LeavesDecayEvent event) {
-        if (api.blockItemDropsDisabled(event.getBlock())) {
+        if (api.isTracked(event.getBlock())) {
             event.setCancelled(true);
             BlockHelper.breakBlock(event.getBlock(), api);
         }
@@ -96,10 +96,10 @@ public class BlockEventListener implements Listener {
         if (block.getType().isAir()) {
             return;
         }
-        if (block.getBlockData().isSupported(block) || !api.blockItemDropsDisabled(block)) {
+        if (block.getBlockData().isSupported(block) || !api.isTracked(block)) {
             return;
         }
-        BlockDisableDropEvent disableDropEvent = api.newDisable(event.getBlock().getState());
+        BlockTrackExposedEvent disableDropEvent = api.newDisable(event.getBlock().getState());
         if (!disableDropEvent.disableDrops()) {
             return;
         }

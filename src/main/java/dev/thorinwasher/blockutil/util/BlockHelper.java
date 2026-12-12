@@ -1,12 +1,11 @@
 package dev.thorinwasher.blockutil.util;
 
 import dev.thorinwasher.blockutil.BlockUtil;
-import dev.thorinwasher.blockutil.api.event.BlockDisableDropEvent;
+import dev.thorinwasher.blockutil.api.event.BlockTrackExposedEvent;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
-import org.bukkit.block.BlockState;
 import org.bukkit.block.data.Bisected;
 import org.bukkit.block.data.BlockData;
 import org.bukkit.block.data.Waterlogged;
@@ -54,8 +53,8 @@ public class BlockHelper {
     }
 
     public static void breakBlock(Block block, BlockUtil api) {
-        BlockDisableDropEvent blockDisableDropEvent = api.newDisable(block.getState());
-        if (!blockDisableDropEvent.disableDrops()) {
+        BlockTrackExposedEvent blockTrackExposedEvent = api.newDisable(block.getState());
+        if (!blockTrackExposedEvent.disableDrops()) {
             return;
         }
         if (block.getBlockData() instanceof Waterlogged waterlogged) {
@@ -64,13 +63,13 @@ public class BlockHelper {
             block.setType(Material.AIR);
         }
         Location location = block.getLocation().toCenterLocation();
-        blockDisableDropEvent.getDropOverride()
+        blockTrackExposedEvent.getDropOverride()
                 .forEach(itemStack -> block.getWorld().dropItemNaturally(location, itemStack));
-        api.enableItemDrops(block);
+        api.releaseBlock(block);
     }
 
     public static void breakBlockIfTracked(Block block, BlockUtil api) {
-        if (!api.blockItemDropsDisabled(block)) {
+        if (!api.isTracked(block)) {
             return;
         }
         breakBlock(block, api);

@@ -3,7 +3,7 @@ plugins {
 }
 
 group = "dev.thorinwasher"
-version = "2.1.1"
+version = "3.0.0"
 description = "A library that assists in block management."
 
 java {

@@ -1,20 +1,19 @@
 package dev.thorinwasher.blockutil.api.event;
 
-import org.bukkit.block.Block;
 import org.bukkit.block.BlockState;
 import org.bukkit.inventory.ItemStack;
 import org.jetbrains.annotations.ApiStatus;
 
 import java.util.List;
 
-public class BlockDisableDropEvent {
+public class BlockTrackExposedEvent {
 
     private final BlockState block;
-    private boolean disableDrops = true;
+    private boolean disableDrops = false;
     private List<ItemStack> dropOverride = List.of();
 
     @ApiStatus.Internal
-    public BlockDisableDropEvent(BlockState block) {
+    public BlockTrackExposedEvent(BlockState block) {
         this.block = block;
     }
 
